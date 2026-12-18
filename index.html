@@ -60,6 +60,8 @@
   .mail { background:#fff; border:1px solid var(--line); border-radius:8px; margin-top:6px; }
   .mail .mh { display:flex; gap:10px; padding:6px 14px; border-bottom:1px solid var(--line); font-size:13px; }
   .mail .mh span { width:56px; color:var(--muted); }
+  .mail .tabs { display:flex; gap:4px; padding:8px 14px 0; } .mail .tab { font-size:12.5px; padding:4px 12px; border-radius:6px 6px 0 0; border-bottom:0; }
+  .mail .tab.on { background:var(--brand-2); border-color:#cfdcf5; font-weight:600; }
   .mail .mbody { padding:10px 14px; font-size:13.5px; max-height:380px; overflow:auto; }
   .mail .sec { font-weight:600; margin:12px 0 4px; color:#2a3245; text-transform:none; border-bottom:1px solid #eef0f3; padding-bottom:2px; }
   .mail .sec:first-child { margin-top:0; }
@@ -260,8 +262,11 @@ function renderEscalation(d, c) {
     <div class="mail">
       <div class="mh"><span>To</span><b>${esc(d.to)}</b></div>
       <div class="mh"><span>Cc</span>${esc(d.customer_email)}</div>
-      <div class="mh"><span>Subject</span><b>${esc(d.subject)}</b></div>
-      <div class="mbody">${emailPreview(d.body)}</div>
+      <div class="mh"><span>Subject</span><b>${esc(d.subject)}${d.local ? ` [${esc(d.local.name)}]` : ""}</b></div>
+      <div class="mh"><span>Lang</span>Preferred language: <b>${esc(d.language_native || "English")}</b>${d.local ? ` (${esc(d.local.name)}) · summary in English and ${esc(d.local.name)}${d.local.verified ? " ✓" : ""}` : ""}</div>
+      ${d.local ? `<div class="tabs"><button class="tab on" data-t="en">English</button><button class="tab" data-t="local">${esc(d.language_native)}</button></div>` : ""}
+      <div class="mbody" data-v="en">${emailPreview(d.body)}</div>
+      ${d.local ? `<div class="mbody" data-v="local" hidden>${emailPreview(d.local.body)}</div>` : ""}
       <details><summary>Show plain text (as sent)</summary><pre>${esc(d.body)}</pre></details>
       <details class="convo"><summary>📎 Also attached: full conversation transcript (conversation-${current}.txt)</summary><pre>Loading…</pre></details>
     </div>
@@ -272,11 +277,15 @@ function renderEscalation(d, c) {
     </div></div>`;
   $("#thread").appendChild(wrap);
   wrap.querySelectorAll(".thumbs img").forEach((img) => img.onclick = () => { $("#lightbox img").src = img.src; $("#lightbox").style.display = "flex"; });
+  wrap.querySelectorAll(".tab").forEach((t) => t.onclick = () => {
+    wrap.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === t));
+    wrap.querySelectorAll(".mbody[data-v]").forEach((v) => (v.hidden = v.dataset.v !== t.dataset.t));
+  });
   const cv = wrap.querySelector("details.convo");
   cv.addEventListener("toggle", async () => { if (cv.open) cv.querySelector("pre").textContent = await (await fetch(authed(`/api/cases/${current}/escalation/conversation.txt`))).text(); });
   const b = wrap.querySelector("#sendEsc");
   if (b) b.onclick = async () => {
-    if (!confirm(`Send this case to ${d.to} with ${d.attachments.length} screenshot(s) and the conversation transcript? You will be in Cc.`)) return;
+    if (!confirm(`Send this case to ${d.to} with ${d.attachments.length} screenshot(s) and the conversation transcript${d.local ? `, in English and ${d.local.name}` : ""}? You will be in Cc.`)) return;
     b.disabled = true; b.textContent = "Sending…";
     try { await api(`/api/cases/${current}/escalation/send`, { method: "POST", body: JSON.stringify({ confirm: true }) }); await openCase(current); }
     catch (e) { b.disabled = false; b.textContent = "Send to Domo Support"; alert("Send failed: " + e.message); }
@@ -363,7 +372,8 @@ async function send() {
       while ((i = buf.indexOf("\n\n")) >= 0) {
         const block = buf.slice(0, i); buf = buf.slice(i + 2);
         const ev = block.match(/^event: (.*)$/m)?.[1], data = JSON.parse(block.match(/^data: (.*)$/m)?.[1] || "{}");
-        if (ev === "text") { textAcc += data.delta; const clean = cleanText(textAcc); if (clean.trim()) { body.innerHTML = md(clean); status.textContent = ""; } scrollDown(); }
+        if (ev === "text") { textAcc += data.delta; const clean = cleanText(textAcc); if (clean.trim()) { body.innerHTML = md(clean); status.textContent = "Checking the answer…"; } scrollDown(); }
+        else if (ev === "revised") { textAcc = data.text; body.innerHTML = md(cleanText(textAcc)); }
         else if (ev === "tool_start") { status.textContent = STATUS[data.name] || "Working…"; if (textAcc && !textAcc.endsWith("\n\n")) textAcc += "\n\n"; }
         else if (ev === "tool_end") { if (data.name === "draft_escalation_email" && !data.isError) escalated = true; }
         else if (ev === "error") { body.insertAdjacentHTML("afterend", `<div class="err">${esc(data.message)}</div>`); }
