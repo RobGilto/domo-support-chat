@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domo Support</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --line:#e3e6eb; --text:#1d2330; --muted:#6b7385; --brand:#1b5fd1; --brand-2:#e8f0fd; --ok:#1d8a4e; --warn:#b26b00; --err:#c0392b; --r:10px; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; color:var(--text); background:var(--bg); height:100vh; display:flex; }
+  aside { width:270px; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  aside header { padding:16px; border-bottom:1px solid var(--line); }
+  aside h1 { font-size:15px; margin:0 0 10px; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:var(--panel); padding:7px 12px; }
+  button.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+  button:disabled { opacity:.5; cursor:default; }
+  #cases { overflow:auto; flex:1; }
+  .case { padding:10px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .case:hover, .case.active { background:var(--brand-2); }
+  .case .t { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; }
+  .case .s { font-size:12px; color:var(--muted); }
+  .badge { display:inline-block; font-size:11px; padding:1px 7px; border-radius:20px; background:#eef0f3; color:var(--muted); }
+  .badge.sent { background:#e3f4ea; color:var(--ok); } .badge.drafted { background:#fff3e0; color:var(--warn); }
+  aside footer { padding:10px 16px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
+  main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #thread { flex:1; overflow:auto; padding:24px 0; }
+  .msg { max-width:820px; margin:0 auto 18px; padding:0 24px; }
+  .bubble { padding:12px 16px; border-radius:var(--r); background:var(--panel); border:1px solid var(--line); overflow-wrap:anywhere; }
+  .user .bubble { background:var(--brand-2); border-color:#cfdcf5; margin-left:80px; }
+  .who { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .user .who { text-align:right; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; justify-content:flex-end; }
+  .thumbs img { height:90px; border-radius:6px; border:1px solid var(--line); cursor:zoom-in; background:#fff; }
+  .tools { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .chip { font-size:12px; padding:2px 9px; border-radius:20px; background:#eef0f3; color:var(--muted); }
+  .chip.run { background:#fff3e0; color:var(--warn); }
+  .status { font-size:13px; color:var(--muted); font-style:italic; }
+  .status:empty { display:none; }
+  .bubble h1,.bubble h2,.bubble h3 { font-size:15px; margin:12px 0 6px; }
+  .bubble p { margin:6px 0; } .bubble ul,.bubble ol { margin:6px 0; padding-left:22px; }
+  .bubble pre { background:#f3f4f7; padding:10px; border-radius:6px; overflow:auto; font-size:12.5px; }
+  .bubble code { background:#f3f4f7; padding:1px 4px; border-radius:4px; font-size:12.5px; }
+  .bubble pre code { background:none; padding:0; }
+  .bubble a { color:var(--brand); }
+  .err { color:var(--err); font-size:13px; }
+  .card { margin-top:10px; border:1px solid #f0d9b5; background:#fffaf2; border-radius:var(--r); padding:12px 16px; }
+  .card.sent { border-color:#bfe3cc; background:#f3fbf6; }
+  .card h4 { margin:0 0 6px; font-size:14px; }
+  .card .meta { font-size:12.5px; color:var(--muted); margin-bottom:8px; }
+  .card pre { white-space:pre-wrap; background:#fff; border:1px solid var(--line); max-height:220px; overflow:auto; font-size:12.5px; padding:10px; border-radius:6px; }
+  .card .row { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .bubble table { border-collapse:collapse; width:100%; font-size:13px; }
+  .bubble .tbl { overflow-x:auto; margin:8px 0; border:1px solid var(--line); border-radius:8px; }
+  .bubble th, .bubble td { padding:6px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  .bubble th { background:#f3f5f8; font-weight:600; } .bubble tr:last-child td { border-bottom:0; }
+  .bubble blockquote { margin:8px 0; padding:4px 12px; border-left:3px solid #cfd6e2; color:#3d4555; background:#f8f9fb; }
+  .bubble hr { border:0; border-top:1px solid var(--line); margin:12px 0; }
+  .bubble li { margin:2px 0; } .bubble li > ul, .bubble li > ol { margin:2px 0; }
+  .bubble h2 { font-size:16px; } .bubble h3 { font-size:15px; } .bubble h4 { font-size:14px; }
+  .mail { background:#fff; border:1px solid var(--line); border-radius:8px; margin-top:6px; }
+  .mail .mh { display:flex; gap:10px; padding:6px 14px; border-bottom:1px solid var(--line); font-size:13px; }
+  .mail .mh span { width:56px; color:var(--muted); }
+  .mail .mbody { padding:10px 14px; font-size:13.5px; max-height:380px; overflow:auto; }
+  .mail .sec { font-weight:600; margin:12px 0 4px; color:#2a3245; text-transform:none; border-bottom:1px solid #eef0f3; padding-bottom:2px; }
+  .mail .sec:first-child { margin-top:0; }
+  .mail .kv { display:flex; gap:10px; margin:3px 0; } .mail .k { min-width:150px; color:var(--muted); font-weight:500; } .mail .v { flex:1; }
+  .mail p { margin:4px 0; } .mail p.mono { font-family:ui-monospace,Menlo,monospace; font-size:12.5px; background:#f6f7f9; padding:2px 6px; border-radius:4px; }
+  .mail ul, .mail ol { margin:4px 0; padding-left:22px; }
+  .mail details { border-top:1px solid var(--line); padding:6px 14px; font-size:12.5px; color:var(--muted); }
+  .mail details pre { margin:6px 0 2px; }
+  #composer { border-top:1px solid var(--line); background:var(--panel); padding:12px 24px 16px; }
+  #composer .inner { max-width:820px; margin:0 auto; }
+  #pending { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  #pending .p { position:relative; } #pending img { height:64px; border-radius:6px; border:1px solid var(--line); }
+  #pending .x { position:absolute; top:-6px; right:-6px; width:20px; height:20px; padding:0; border-radius:50%; font-size:12px; line-height:18px; }
+  .box { display:flex; gap:8px; align-items:flex-end; border:1px solid var(--line); border-radius:var(--r); padding:8px; }
+  .box.drag { border-color:var(--brand); background:var(--brand-2); }
+  textarea { flex:1; border:0; resize:none; font:inherit; outline:none; max-height:200px; min-height:24px; background:transparent; }
+  .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+  #empty { max-width:620px; margin:12vh auto; text-align:center; color:var(--muted); }
+  #lightbox { position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; align-items:center; justify-content:center; z-index:9; }
+  #lightbox img { max-width:92vw; max-height:92vh; border-radius:6px; }
+  dialog { border:1px solid var(--line); border-radius:var(--r); padding:0; width:min(760px,92vw); }
+  dialog header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  dialog .list { max-height:60vh; overflow:auto; }
+  dialog .item { padding:10px 16px; border-bottom:1px solid var(--line); font-size:13px; }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>Domo Support</h1>
+    <button class="primary" id="newCase">+ New case</button>
+  </header>
+  <div id="cases"></div>
+  <footer><a href="#" id="openOutbox">Mail outbox</a> · <span id="mailmode"></span></footer>
+</aside>
+<main>
+  <div id="thread"><div id="empty"><h2>How can we help?</h2><p>Describe the problem and paste or drop a screenshot of the error. The assistant searches the Domo knowledge base, reads your screenshots, and if it cannot be solved, prepares a case for Domo Support with your screenshots attached.</p></div></div>
+  <div id="composer"><div class="inner">
+    <div id="pending"></div>
+    <div class="box" id="box">
+      <button id="attach" title="Attach screenshot">📎</button>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+      <textarea id="input" rows="1" placeholder="Describe the issue… (paste screenshots with ⌘V)"></textarea>
+      <button class="primary" id="send">Send</button>
+    </div>
+    <div class="hint">Enter to send · Shift+Enter for a new line · paste, drop or attach up to 6 images</div>
+  </div></div>
+</main>
+<div id="lightbox"><img alt=""></div>
+<dialog id="outbox"><header><b>Internal mail server — outbox</b><button onclick="this.closest('dialog').close()">Close</button></header><div class="list"></div></dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+// Back end location: same origin by default; ?api=https://… (saved) when the UI is hosted elsewhere, e.g. GitHub Pages.
+const qs = new URLSearchParams(location.search);
+if (qs.get("api")) localStorage.setItem("apiBase", qs.get("api").replace(/\/$/, ""));
+if (qs.get("code")) localStorage.setItem("accessCode", qs.get("code"));
+if (qs.has("api") || qs.has("code")) history.replaceState(null, "", location.pathname);   // keep the code out of the address bar
+const API = localStorage.getItem("apiBase") || (location.protocol === "file:" ? "http://127.0.0.1:8795" : "");
+const code = () => localStorage.getItem("accessCode") || "";
+const authed = (u) => API + u + (code() ? (u.includes("?") ? "&" : "?") + "k=" + encodeURIComponent(code()) : "");
+const hdrs = (extra = {}) => ({ ...(code() ? { "X-Access-Code": code() } : {}), ...extra });
+let current = null, pending = [], busy = false;
+
+// ---------- minimal, safe markdown ----------
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function inline(s) {
+  const codes = [];
+  let h = esc(s).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);   // protect code spans
+  h = h
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/api\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>')
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1<em>$2</em>")
+    .replace(/(^|[^\w])_([^_\s][^_]*?)_(?!\w)/g, "$1<em>$2</em>")
+    .replace(/~~([^~]+)~~/g, "<del>$1</del>");
+  return h.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+}
+const cells = (row) => row.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+function md(src) {
+  const L = (src || "").replace(/\r/g, "").split("\n");
+  let out = "", i = 0;
+  const isTableSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l || "");
+  const blockStart = (l) => /^(```|#{1,6}\s|>\s?|\s*([-*+]|\d+[.)])\s+|\s*(-{3,}|\*{3,}|_{3,})\s*$)/.test(l) || /^\s*\|.*\|\s*$/.test(l);
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    if (/^```/.test(l)) {                                          // fenced code
+      const buf = []; i++;
+      while (i < L.length && !/^```/.test(L[i])) buf.push(L[i++]);
+      i++; out += `<pre><code>${esc(buf.join("\n"))}</code></pre>`; continue;
+    }
+    let m;
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))) { const n = Math.min(m[1].length + 1, 4); out += `<h${n}>${inline(m[2])}</h${n}>`; i++; continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { out += "<hr>"; i++; continue; }
+    if (l.includes("|") && isTableSep(L[i + 1])) {                  // GFM table
+      const head = cells(l), align = cells(L[i + 1]).map((c) => c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : "");
+      i += 2; const rows = [];
+      while (i < L.length && L[i].includes("|") && L[i].trim()) rows.push(cells(L[i++]));
+      const td = (c, j, tag) => `<${tag}${align[j] ? ` style="text-align:${align[j]}"` : ""}>${inline(c || "")}</${tag}>`;
+      out += `<div class="tbl"><table><thead><tr>${head.map((c, j) => td(c, j, "th")).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${head.map((_, j) => td(r[j], j, "td")).join("")}</tr>`).join("")}</tbody></table></div>`;
+      continue;
+    }
+    if (/^>\s?/.test(l)) {                                         // blockquote
+      const buf = []; while (i < L.length && /^>\s?/.test(L[i])) buf.push(L[i++].replace(/^>\s?/, ""));
+      out += `<blockquote>${md(buf.join("\n"))}</blockquote>`; continue;
+    }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {                         // lists, nested by indent
+      const stack = [];
+      while (i < L.length && (/^\s*([-*+]|\d+[.)])\s+/.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && stack.length))) {
+        const li = L[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)/);
+        if (!li) { out += `<br>${inline(L[i].trim())}`; i++; continue; }   // continuation line
+        const depth = Math.floor(li[1].replace(/\t/g, "  ").length / 2), type = /\d/.test(li[2]) ? "ol" : "ul";
+        while (stack.length > depth + 1) out += `</li></${stack.pop()}>`;
+        if (stack.length === depth + 1 && stack[depth] !== type) out += `</li></${stack.pop()}>`;
+        if (stack.length < depth + 1) { out += `<${type}>`; stack.push(type); } else out += "</li>";
+        out += `<li>${inline(li[3])}`; i++;
+      }
+      while (stack.length) out += `</li></${stack.pop()}>`;
+      continue;
+    }
+    const buf = [];                                                // paragraph: soft line breaks kept
+    while (i < L.length && L[i].trim() && !(buf.length && blockStart(L[i])) && !(L[i].includes("|") && isTableSep(L[i + 1]))) buf.push(L[i++]);
+    out += `<p>${buf.map(inline).join("<br>")}</p>`;
+  }
+  return out;
+}
+
+/** Email review: render the plain-text case summary as a readable preview (the email itself stays plain text). */
+function emailPreview(body) {
+  const L = (body || "").replace(/\r/g, "").split("\n");
+  let out = "", list = null;
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  for (const raw of L) {
+    const l = raw.trimEnd();
+    if (!l.trim()) { close(); continue; }
+    let m;
+    if ((m = l.match(/^([A-Z][\w ()'’\/&-]{1,40}?)\s*:\s*$/))) { close(); out += `<div class="sec">${esc(m[1])}</div>`; continue; }      // "Section:"
+    if ((m = l.match(/^\s*[-•*]\s+(.*)/))) { if (list !== "ul") { close(); out += "<ul>"; list = "ul"; } out += `<li>${kv(m[1])}</li>`; continue; }
+    if ((m = l.match(/^\s*(\d+)[.)]\s+(.*)/))) { if (list !== "ol") { close(); out += "<ol>"; list = "ol"; } out += `<li>${kv(m[2])}</li>`; continue; }
+    if ((m = l.match(/^([A-Z][\w ()'’\/&-]{1,30}?):\s+(.+)$/)) && !/^https?$/i.test(m[1])) { close(); out += `<div class="kv"><span class="k">${esc(m[1])}</span><span class="v">${inline(m[2])}</span></div>`; continue; }
+    close(); out += `<p class="${/^\s{2,}/.test(raw) ? "mono" : ""}">${inline(l.trim())}</p>`;
+  }
+  close(); return out;
+}
+const kv = (t) => { const m = t.match(/^([A-Z][\w ()'’\/&-]{1,30}?):\s+(.+)$/); return m ? `<b>${esc(m[1])}:</b> ${inline(m[2])}` : inline(t); };
+
+// ---------- api ----------
+const api = (p, o = {}) => fetch(API + p, { headers: hdrs({ "Content-Type": "application/json" }), ...o }).then(async (r) => {
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { const c = prompt("Access code for this test deployment:"); if (c) { localStorage.setItem("accessCode", c); location.reload(); } }
+  if (!r.ok) throw new Error(j.error || r.statusText); return j; });
+
+async function loadCases() {
+  const cases = await api("/api/cases");
+  $("#cases").innerHTML = cases.map((c) => `<div class="case ${current === c.id ? "active" : ""}" data-id="${c.id}">
+      <div class="t">${esc(c.title)}</div>
+      <div class="s">${c.id} · <span class="badge ${c.status.startsWith("sent") ? "sent" : c.status.includes("draft") ? "drafted" : ""}">${esc(c.status)}</span></div></div>`).join("");
+  document.querySelectorAll(".case").forEach((el) => el.onclick = () => openCase(el.dataset.id));
+  return cases;
+}
+
+async function openCase(id) {
+  current = id; await loadCases();
+  const t = await api(`/api/cases/${id}`);
+  $("#thread").innerHTML = "";
+  for (const m of t.messages) render(m);
+  if (t.escalation?.subject) renderEscalation(t.escalation, t.case);
+  scrollDown();
+}
+
+// ---------- rendering ----------
+function render(m) {
+  const div = document.createElement("div");
+  div.className = `msg ${m.role}`;
+  const thumbs = (m.attachments || []).map((f) => `<img src="${authed(`/api/cases/${current}/attachments/${encodeURIComponent(f)}`)}" alt="${esc(f)}" title="${esc(f)}">`).join("");
+  const tools = "";
+  div.innerHTML = `<div class="who">${m.role === "user" ? "You" : "Domo Support"}</div>
+    ${thumbs ? `<div class="thumbs">${thumbs}</div>` : ""}
+    <div class="bubble">${tools ? `<div class="tools">${tools}</div>` : ""}<div class="body">${m.role === "user" ? esc(m.text || "").replace(/\n/g, "<br>") : md(m.text)}</div>${m.error ? `<div class="err">${esc(m.error)}</div>` : ""}</div>`;
+  div.querySelectorAll(".thumbs img").forEach((img) => img.onclick = () => { $("#lightbox img").src = img.src; $("#lightbox").style.display = "flex"; });
+  $("#thread").appendChild(div);
+  return div;
+}
+function toolLabel(name, a = {}) {
+  if (name === "kb_search") return `🔎 ${esc(a.query || "")}`;
+  if (name === "kb_read") return `📄 ${esc((a.url || "").split("/").pop())}`;
+  if (name === "draft_escalation_email") return "✉️ drafting case email";
+  return esc(name);
+}
+function renderEscalation(d, c) {
+  document.querySelectorAll(".card").forEach((x) => x.closest(".msg").remove());
+  const sent = c?.status === "sent to Domo Support";
+  const wrap = document.createElement("div"); wrap.className = "msg assistant";
+  wrap.innerHTML = `<div class="card ${sent ? "sent" : ""}">
+    <h4>${sent ? "✅ Sent to Domo Support" : "✉️ Case email ready for your review"}</h4>
+    <div class="meta">To <b>${esc(d.to)}</b> · Cc / Reply-To <b>${esc(d.customer_email)}</b> · ${d.attachments.length} screenshot(s) + conversation transcript${d.transport === "sink" ? " · <i>internal mail server (test mode)</i>" : ""}${sent ? ` · sent ${new Date(c.sent_at).toLocaleString()}` : ""}</div>
+    <div class="mail">
+      <div class="mh"><span>To</span><b>${esc(d.to)}</b></div>
+      <div class="mh"><span>Cc</span>${esc(d.customer_email)}</div>
+      <div class="mh"><span>Subject</span><b>${esc(d.subject)}</b></div>
+      <div class="mbody">${emailPreview(d.body)}</div>
+      <details><summary>Show plain text (as sent)</summary><pre>${esc(d.body)}</pre></details>
+      <details class="convo"><summary>📎 Also attached: full conversation transcript (conversation-${current}.txt)</summary><pre>Loading…</pre></details>
+    </div>
+    ${d.attachments.length ? `<div class="thumbs" style="justify-content:flex-start">${d.attachments.map((f) => `<img src="${authed(`/api/cases/${current}/attachments/${encodeURIComponent(f)}`)}" title="${esc(f)}">`).join("")}</div>` : ""}
+    <div class="row">
+      ${sent ? `<span class="meta">Reply to the case email for updates.</span>` : `<button class="primary" id="sendEsc">Send to Domo Support</button><span class="meta">Something wrong? Tell the assistant and it will redraft.</span>`}
+      <a href="${authed(`/api/cases/${current}/escalation.eml`)}" style="margin-left:auto;font-size:12.5px">Download as draft (.eml)</a>
+    </div></div>`;
+  $("#thread").appendChild(wrap);
+  wrap.querySelectorAll(".thumbs img").forEach((img) => img.onclick = () => { $("#lightbox img").src = img.src; $("#lightbox").style.display = "flex"; });
+  const cv = wrap.querySelector("details.convo");
+  cv.addEventListener("toggle", async () => { if (cv.open) cv.querySelector("pre").textContent = await (await fetch(authed(`/api/cases/${current}/escalation/conversation.txt`))).text(); });
+  const b = wrap.querySelector("#sendEsc");
+  if (b) b.onclick = async () => {
+    if (!confirm(`Send this case to ${d.to} with ${d.attachments.length} screenshot(s) and the conversation transcript? You will be in Cc.`)) return;
+    b.disabled = true; b.textContent = "Sending…";
+    try { await api(`/api/cases/${current}/escalation/send`, { method: "POST", body: JSON.stringify({ confirm: true }) }); await openCase(current); }
+    catch (e) { b.disabled = false; b.textContent = "Send to Domo Support"; alert("Send failed: " + e.message); }
+  };
+  scrollDown();
+}
+/** Strip tool-call markup a model may emit as text, including a half-streamed trailing tag. */
+function cleanText(t) {
+  return (t || "")
+    .replace(/<function_calls>[\s\S]*?<\/function_calls>/g, "")
+    .replace(/<invoke\b[\s\S]*?<\/invoke>/g, "")
+    .replace(/<(function_calls|invoke|parameter)\b[\s\S]*$/, "")
+    .replace(/<\/?(function_calls|invoke|parameter)\b[^>]*>/g, "")
+    .replace(/\n{3,}/g, "\n\n");
+}
+const STATUS = { kb_search: "Searching the knowledge base…", kb_read: "Reading the article…", draft_escalation_email: "Preparing your case for Domo Support…" };
+const scrollDown = () => { const t = $("#thread"); t.scrollTop = t.scrollHeight; };
+
+// ---------- images: paste / drop / attach, downscaled for the model ----------
+async function addFiles(files) {
+  for (const f of files) {
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type) || pending.length >= 6) continue;
+    pending.push(await shrink(f));
+  }
+  drawPending();
+}
+function shrink(file, max = 2000) {
+  return new Promise((resolve) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      // keep PNG for crisp screenshot text unless it is huge
+      let type = "image/png", dataUrl = c.toDataURL(type);
+      if (dataUrl.length > 4.5e6) { type = "image/jpeg"; dataUrl = c.toDataURL(type, 0.9); }
+      URL.revokeObjectURL(url);
+      resolve({ name: file.name && file.name !== "image.png" ? file.name : "screenshot.png", mimeType: type, data: dataUrl.split(",")[1], preview: dataUrl });
+    };
+    img.src = url;
+  });
+}
+function drawPending() {
+  $("#pending").innerHTML = pending.map((p, i) => `<div class="p"><img src="${p.preview}"><button class="x" data-i="${i}">×</button></div>`).join("");
+  document.querySelectorAll("#pending .x").forEach((b) => b.onclick = () => { pending.splice(Number(b.dataset.i), 1); drawPending(); });
+}
+$("#attach").onclick = () => $("#file").click();
+$("#file").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+$("#input").addEventListener("paste", (e) => {
+  const files = [...(e.clipboardData?.items || [])].filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
+const box = $("#box");
+["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); box.classList.add("drag"); }));
+["dragleave", "drop"].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); if (t === "drop" || e.target === document.documentElement) box.classList.remove("drag"); }));
+document.addEventListener("drop", (e) => addFiles([...(e.dataTransfer?.files || [])]));
+$("#input").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; });
+$("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$("#send").onclick = () => send();
+$("#lightbox").onclick = () => $("#lightbox").style.display = "none";
+
+// ---------- send + stream ----------
+async function send() {
+  const text = $("#input").value.trim();
+  if (busy || (!text && !pending.length)) return;
+  if (!current) { const c = await api("/api/cases", { method: "POST" }); current = c.id; $("#thread").innerHTML = ""; }
+  busy = true; $("#send").disabled = true;
+  const images = pending.map(({ name, mimeType, data }) => ({ name, mimeType, data }));
+  const previews = pending.map((p) => p.preview);
+  pending = []; drawPending(); $("#input").value = ""; $("#input").style.height = "auto";
+  const u = render({ role: "user", text }); if (previews.length) u.querySelector(".bubble").insertAdjacentHTML("beforebegin", `<div class="thumbs">${previews.map((p) => `<img src="${p}">`).join("")}</div>`);
+  const a = render({ role: "assistant", text: "" });
+  const body = a.querySelector(".body"), status = document.createElement("div"); status.className = "status"; body.before(status);
+  status.textContent = previews.length ? "Reading your screenshot…" : "Thinking…";
+  let textAcc = "", escalated = false;
+  try {
+    const res = await fetch(`${API}/api/cases/${current}/messages`, { method: "POST", headers: hdrs({ "Content-Type": "application/json" }), body: JSON.stringify({ text, images }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const ev = block.match(/^event: (.*)$/m)?.[1], data = JSON.parse(block.match(/^data: (.*)$/m)?.[1] || "{}");
+        if (ev === "text") { textAcc += data.delta; const clean = cleanText(textAcc); if (clean.trim()) { body.innerHTML = md(clean); status.textContent = ""; } scrollDown(); }
+        else if (ev === "tool_start") { status.textContent = STATUS[data.name] || "Working…"; if (textAcc && !textAcc.endsWith("\n\n")) textAcc += "\n\n"; }
+        else if (ev === "tool_end") { if (data.name === "draft_escalation_email" && !data.isError) escalated = true; }
+        else if (ev === "error") { body.insertAdjacentHTML("afterend", `<div class="err">${esc(data.message)}</div>`); }
+      }
+    }
+  } catch (e) { body.insertAdjacentHTML("afterend", `<div class="err">${esc(e.message)}</div>`); }
+  status.remove();
+  busy = false; $("#send").disabled = false;
+  await loadCases();
+  if (escalated) { const t = await api(`/api/cases/${current}`); if (t.escalation) renderEscalation(t.escalation, t.case); }
+}
+
+$("#newCase").onclick = () => { current = null; $("#thread").innerHTML = $("#empty")?.outerHTML || ""; loadCases(); $("#input").focus(); };
+$("#openOutbox").onclick = async (e) => {
+  e.preventDefault();
+  const o = await api("/api/outbox");
+  $("#outbox .list").innerHTML = o.messages.length ? o.messages.map((m) => `<div class="item"><b>${esc(m.subject)}</b><br>To ${esc(m.to)} · Cc ${esc(m.cc)} · From ${esc(m.from)} · ${m.attachments} attachment(s)<br><span style="color:var(--muted)">${esc(m.date)}</span> · <a href="${authed(`/api/outbox/${encodeURIComponent(m.file)}`)}">.eml</a></div>`).join("") : `<div class="item">No messages yet.</div>`;
+  $("#outbox").showModal();
+};
+api("/api/outbox").then((o) => $("#mailmode").textContent = o.transport === "sink" ? "test mode (internal)" : "live SMTP");
+loadCases();
+</script>
+</body>
+</html>
